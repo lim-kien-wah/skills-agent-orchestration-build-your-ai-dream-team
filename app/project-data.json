@@ -1,0 +1,36 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Hub",
+      "owner": "Mona",
+      "status": "On track",
+      "recentActivity": "Published the new onboarding checklist",
+      "priority": "High",
+      "summary": "Make it easier for new contributors to find the guidance, people, and first tasks they need."
+    },
+    {
+      "name": "API Reliability",
+      "owner": "Jordan",
+      "status": "In progress",
+      "recentActivity": "Reduced timeout errors in the reporting endpoint",
+      "priority": "High",
+      "summary": "Improve API resilience so reporting stays dependable as usage grows."
+    },
+    {
+      "name": "Launch Insights",
+      "owner": "Priya",
+      "status": "Planning",
+      "recentActivity": "Collected feedback from the first user interviews",
+      "priority": "Medium",
+      "summary": "Turn early user feedback into a clear view of which launches create the most value."
+    },
+    {
+      "name": "Design System Refresh",
+      "owner": "Alex",
+      "status": "In review",
+      "recentActivity": "Submitted updated button and form patterns",
+      "priority": "Low",
+      "summary": "Create a more consistent interface foundation for product teams to build on."
+    }
+  ]
+}

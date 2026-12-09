@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <p class="eyebrow">Team overview</p>
+        <h1>Project Pulse</h1>
+        <p class="intro">A quick view of what the team is shipping, who owns it, and what needs attention.</p>
+      </header>
+
+      <section aria-labelledby="projects-heading">
+        <div class="section-heading">
+          <h2 id="projects-heading">Current projects</h2>
+          <span id="project-count" aria-live="polite"></span>
+        </div>
+
+        <div id="loading-state" role="status" aria-live="polite">
+          <p>Loading project updates…</p>
+        </div>
+        <div id="empty-state" role="status" aria-live="polite" hidden>
+          <p>No projects are available right now.</p>
+        </div>
+        <div id="error-state" role="alert" hidden>
+          <p>We couldn't load project updates. Please try again later.</p>
+        </div>
+        <div id="project-list" class="project-grid"></div>
+      </section>
+    </main>
+
+    <script>
+      const loadingState = document.querySelector("#loading-state");
+      const emptyState = document.querySelector("#empty-state");
+      const errorState = document.querySelector("#error-state");
+      const projectList = document.querySelector("#project-list");
+      const projectCount = document.querySelector("#project-count");
+
+      function setState(state) {
+        loadingState.hidden = state !== "loading";
+        emptyState.hidden = state !== "empty";
+        errorState.hidden = state !== "error";
+      }
+
+      function createField(label, value, className) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "project-field" + (className ? " " + className : "");
+
+        const labelElement = document.createElement("dt");
+        labelElement.textContent = label;
+        const valueElement = document.createElement("dd");
+        valueElement.textContent = value;
+
+        wrapper.append(labelElement, valueElement);
+        return wrapper;
+      }
+
+      function normalizeText(value, fallback) {
+        return typeof value === "string" && value.trim() ? value.trim() : fallback;
+      }
+
+      function normalizeKey(value, fallback) {
+        const key = normalizeText(value, fallback).toLowerCase();
+        return key.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || fallback;
+      }
+
+      function normalizeStatus(value) {
+        const status = normalizeText(value, "Status unavailable");
+        const statusKey = status.toLowerCase();
+        if (statusKey.includes("block")) {
+          return { label: status, key: "blocked" };
+        }
+        if (statusKey.includes("plan") || statusKey.includes("review")) {
+          return { label: status, key: "planned" };
+        }
+        if (statusKey.includes("track") || statusKey.includes("progress")) {
+          return { label: status, key: "active" };
+        }
+        return { label: status, key: normalizeKey(status, "status-unavailable") };
+      }
+
+      function normalizeProject(project) {
+        if (!project || typeof project !== "object" || Array.isArray(project)) {
+          return null;
+        }
+
+        const name = normalizeText(project.name, "Unnamed project");
+
+        const status = normalizeStatus(project.status);
+        const priority = normalizeText(project.priority, "Priority unavailable");
+        return {
+          name,
+          owner: normalizeText(project.owner, "Owner unavailable"),
+          status: status.label,
+          statusKey: status.key,
+          recentActivity: normalizeText(project.recentActivity, "No recent activity available"),
+          priority,
+          priorityKey: normalizeKey(priority, "priority-unavailable"),
+          summary: normalizeText(project.summary, "No project summary available.")
+        };
+      }
+
+      function createProjectCard(project) {
+        const card = document.createElement("article");
+        card.className = "project-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = project.name;
+
+        const owner = document.createElement("p");
+        owner.className = "project-owner";
+        owner.textContent = project.owner;
+
+        const summary = document.createElement("p");
+        summary.className = "project-summary";
+        summary.textContent = project.summary;
+
+        const details = document.createElement("dl");
+        details.className = "project-details";
+        details.append(
+          createField("Status", project.status, "status-field status-" + project.statusKey),
+          createField("Recent activity", project.recentActivity, "activity-field"),
+          createField("Priority", project.priority, "priority-field priority-" + project.priorityKey)
+        );
+        details.querySelector(".status-field").dataset.status = project.statusKey;
+        details.querySelector(".priority-field").dataset.priority = project.priorityKey;
+
+        card.append(heading, owner, summary, details);
+        return card;
+      }
+
+      async function loadProjects() {
+        setState("loading");
+        try {
+          const response = await fetch("project-data.json");
+          if (!response.ok) {
+            throw new Error("Project data request failed");
+          }
+
+          const data = await response.json();
+          const projects = data && Array.isArray(data.projects)
+            ? data.projects.map(normalizeProject).filter(Boolean)
+            : [];
+          projectList.replaceChildren();
+
+          if (projects.length === 0) {
+            projectCount.textContent = "0 projects";
+            setState("empty");
+            return;
+          }
+
+          projects.forEach((project) => {
+            projectList.appendChild(createProjectCard(project));
+          });
+          projectCount.textContent = projects.length + (projects.length === 1 ? " project" : " projects");
+          setState("ready");
+        } catch (error) {
+          projectList.replaceChildren();
+          projectCount.textContent = "";
+          setState("error");
+        }
+      }
+
+      loadProjects();
+    </script>
+  </body>
+</html>
